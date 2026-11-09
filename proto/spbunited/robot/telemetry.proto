@@ -21,6 +21,10 @@ message RaspberryStatus {
     optional float detect_delay = 3;
     optional float rpi_temp = 4;
     optional float hat_temp = 5;
+    // CRC32 of the Coefficients the robot has (all set so far, kept over restarts): the strategy
+    // sends SET_COEFFICIENTS only when it differs from its own. By name, value as float32:
+    // crc32(concat(name + float32le(value)) for the set fields sorted by name)
+    optional uint32 coefficients_crc = 6;
 }
 
  message RobotTelemetry {

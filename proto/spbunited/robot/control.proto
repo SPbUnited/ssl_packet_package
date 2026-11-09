@@ -13,6 +13,7 @@ enum RobotControlType {
     NEW_FORMAT = 6;
     RICOCHET = 7;
     CATCH_BALL = 8;
+    SET_COEFFICIENTS = 9;
 }
 
 message OldFormat {
@@ -87,9 +88,8 @@ message NewFormat {
     required SpeedControl speed_control = 2;
 }
 
-// Drive to (x, y) holding angle; once the onboard camera sees the ball,
-// shift sideways to meet it without turning.
-// Without angle the robot picks the heading that sends the ball into the goal
+// Drive to (x, y) holding angle (without angle: the current heading); once the onboard
+// camera sees the ball coming, move only across its path so it hits the kicker centre
 message Ricochet {
     required float x = 1; // [m]
     required float y = 2; // [m]
@@ -97,11 +97,36 @@ message Ricochet {
     optional KickerAndDribbler kicker_and_dribbler = 4;
 }
 
-// Turn to angle and wait for the ball: no driving forward,
-// shift sideways to meet the ball seen by the onboard camera
+// Turn to angle and wait for the ball: no driving forward; shift sideways to the ball seen
+// by the onboard camera, once it comes move only across its path
 message CatchBall {
     required float angle = 1; // [rad]
     required KickerAndDribbler kicker_and_dribbler = 2;
+}
+
+// Controller coefficients. Not a motion command: the robot applies them and keeps running the
+// command it has. Unset fields keep their value. fb4-runner keeps them over restarts and gives the
+// STM32 its fields again after a reset; RobotTelemetry.coefficients_crc says what the robot has
+message Coefficients {
+    // STM32, forwarded over UART
+    optional float angle_k = 1; // heading hold: w = error * (angle_b + angle_k * |v|) [1/m]
+    optional float angle_b = 2; // [1/s]
+    optional float max_linear_vel = 3; // [m/s]
+    optional float max_linear_accel = 4; // [m/s^2]
+    optional float max_angular_vel = 5; // [rad/s]
+    optional float max_angular_accel = 6; // [rad/s^2]
+    optional float wheel_vel_p = 7; // wheel motor velocity PID (BLDC)
+    optional float wheel_vel_i = 8;
+
+    // fb4-runner only
+    optional float position_kp = 9; // GLOBAL_COORDINATES, RICOCHET: speed = kp * distance to the target [1/s]
+    optional float position_max_vel = 10; // [m/s]
+    optional float ricochet_gain = 11; // RICOCHET: speed across the ball path per metre of miss [1/s]
+    optional float catch_gain = 12; // CATCH_BALL: the same, and sideways to the ball before it comes [1/s]
+    optional float onboard_max_vel = 13; // RICOCHET, CATCH_BALL speed limit [m/s]
+    optional float kicker_face_x = 14; // ball centre at the hit, forward from the robot centre [m]
+    optional float min_approach_vel = 15; // the ball "comes" if faster towards the kicker [m/s]
+    optional float freeze_s = 16; // no correction this long before the ball comes [s]
 }
 
 message RobotCommand {
@@ -120,6 +145,7 @@ message RobotCommand {
         NewFormat new_format = 9;
         Ricochet ricochet = 10;
         CatchBall catch_ball = 12;
+        Coefficients coefficients = 13;
     }
 
     optional bool beep = 11; // sound the buzzer while commands with beep keep coming
