@@ -15,8 +15,15 @@ message StrategyTelemetry {
     optional BallPosition ball_position = 4;
 }
 
+// One wheel drive as the STM32 last heard it over CAN. Unset: the drive hasn't reported it for 2 s
+message DriveStatus {
+    optional float supply_voltage = 1; // [V]
+    optional float pcb_temp = 2; // [deg C] driver board
+    optional float motor_temp = 3; // [deg C]
+}
+
 message RaspberryStatus {
-    optional float power_voltage = 1;
+    optional float power_voltage = 1; // [V] battery: mean of the drives' supply voltages
     optional float detect_fps = 2;
     optional float detect_delay = 3;
     optional float rpi_temp = 4;
@@ -25,6 +32,11 @@ message RaspberryStatus {
     // sends SET_COEFFICIENTS only when it differs from its own. By name, value as float32:
     // crc32(concat(name + float32le(value)) for the set fields sorted by name)
     optional uint32 coefficients_crc = 6;
+    // Wheel drives 1..4 (the STM32's status frame), empty when the firmware doesn't send it
+    repeated DriveStatus drives = 7;
+    optional float cpu_percent = 8; // [%] RPi CPU load over the last second
+    optional float memory_percent = 9; // [%] RPi RAM in use (MemTotal - MemAvailable)
+    optional float hailo_percent = 10; // [%] Hailo NPU utilization (HailoRT monitor)
 }
 
  message RobotTelemetry {
