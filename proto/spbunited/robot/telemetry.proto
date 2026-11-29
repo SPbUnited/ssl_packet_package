@@ -37,6 +37,15 @@ message RaspberryStatus {
     optional float cpu_percent = 8; // [%] RPi CPU load over the last second
     optional float memory_percent = 9; // [%] RPi RAM in use (MemTotal - MemAvailable)
     optional float hailo_percent = 10; // [%] Hailo NPU utilization (HailoRT monitor)
+    // Versions from the robot's updater (fb4-runner updater/, its state.json). Unset: the robot
+    // runs outside the releases (a git checkout, make run)
+    optional string release = 11; // the runner's release running now, as PAcmaCS named it
+    optional string previous_release = 12; // where a rollback goes
+    optional string firmware = 13; // the STM32 image of the release: "<branch> <commit>" or its file name
+    optional uint32 firmware_crc = 14; // CRC32 of that image as flashed
+    optional string detector_release = 15; // the release the ball detector was started from
+    // The last update or rollback: "ok <release> <date time>", "rolled back: <why>", "failed: <why>"
+    optional string update_result = 16;
 }
 
  message RobotTelemetry {
