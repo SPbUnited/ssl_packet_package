@@ -22,6 +22,16 @@ message DriveStatus {
     optional float motor_temp = 3; // [deg C]
 }
 
+// Traffic of one RPi network interface (wlan0, eth0) between two raspberry_status samples, by the
+// kernel's interface counters (/proc/net/dev). They count what passes the interface, not what is lost on the air
+message NetworkInterface {
+    optional string name = 1;
+    optional float rx_bytes = 2; // [B/s] received
+    optional float tx_bytes = 3; // [B/s] sent
+    optional float rx_packets = 4; // [1/s]
+    optional float tx_packets = 5; // [1/s]
+}
+
 message RaspberryStatus {
     optional float power_voltage = 1; // [V] battery: mean of the drives' supply voltages
     optional float detect_fps = 2;
@@ -46,6 +56,8 @@ message RaspberryStatus {
     optional string detector_release = 15; // the release the ball detector was started from
     // The last update or rollback: "ok <release> <date time>", "rolled back: <why>", "failed: <why>"
     optional string update_result = 16;
+    // Physical interfaces (no lo, no virtual ones); an interface is missing in the sample after it appeared
+    repeated NetworkInterface network = 17;
 }
 
  message RobotTelemetry {
