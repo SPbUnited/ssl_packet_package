@@ -1,3 +1,4 @@
 protobuf
 protoletariat
-mypy-protobuf
+# 4.0+ is built for protobuf >= 6.32, and protoletariat needs protobuf < 6
+mypy-protobuf<4

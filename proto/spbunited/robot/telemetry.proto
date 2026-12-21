@@ -1,0 +1,68 @@
+syntax = "proto2";
+
+package robot.telemetry;
+
+
+message BallPosition {
+    required float x = 1; // [m]
+    required float y = 2; // [m]
+}
+
+message StrategyTelemetry {
+    optional bool ball_in = 1;
+    optional bool ball_deep = 2;
+    optional float kicker_voltage = 3;
+    optional BallPosition ball_position = 4;
+}
+
+// One wheel drive as the STM32 last heard it over CAN. Unset: the drive hasn't reported it for 2 s
+message DriveStatus {
+    optional float supply_voltage = 1; // [V]
+    optional float pcb_temp = 2; // [deg C] driver board
+    optional float motor_temp = 3; // [deg C]
+}
+
+// Traffic of one RPi network interface (wlan0, eth0) between two raspberry_status samples, by the
+// kernel's interface counters (/proc/net/dev). They count what passes the interface, not what is lost on the air
+message NetworkInterface {
+    optional string name = 1;
+    optional float rx_bytes = 2; // [B/s] received
+    optional float tx_bytes = 3; // [B/s] sent
+    optional float rx_packets = 4; // [1/s]
+    optional float tx_packets = 5; // [1/s]
+}
+
+message RaspberryStatus {
+    optional float power_voltage = 1; // [V] battery: mean of the drives' supply voltages
+    optional float detect_fps = 2;
+    optional float detect_delay = 3;
+    optional float rpi_temp = 4;
+    optional float hat_temp = 5;
+    // CRC32 of the Coefficients the robot has (all set so far, kept over restarts): the strategy
+    // sends SET_COEFFICIENTS only when it differs from its own. By name, value as float32:
+    // crc32(concat(name + float32le(value)) for the set fields sorted by name)
+    optional uint32 coefficients_crc = 6;
+    // Wheel drives 1..4 (the STM32's status frame), empty when the firmware doesn't send it
+    repeated DriveStatus drives = 7;
+    optional float cpu_percent = 8; // [%] RPi CPU load over the last second
+    optional float memory_percent = 9; // [%] RPi RAM in use (MemTotal - MemAvailable)
+    optional float hailo_percent = 10; // [%] Hailo NPU utilization (HailoRT monitor)
+    // Versions from the robot's updater (fb4-runner updater/, its state.json). Unset: the robot
+    // runs outside the releases (a git checkout, make run)
+    optional string release = 11; // the runner's release running now, as PAcmaCS named it
+    optional string previous_release = 12; // where a rollback goes
+    optional string firmware = 13; // the STM32 image of the release: "<branch> <commit>" or its file name
+    optional uint32 firmware_crc = 14; // CRC32 of that image as flashed
+    optional string detector_release = 15; // the release the ball detector was started from
+    // The last update or rollback: "ok <release> <date time>", "rolled back: <why>", "failed: <why>"
+    optional string update_result = 16;
+    // Physical interfaces (no lo, no virtual ones); an interface is missing in the sample after it appeared
+    repeated NetworkInterface network = 17;
+}
+
+ message RobotTelemetry {
+    required uint32 robot_id = 1;
+    required StrategyTelemetry strategy_telemetry = 2;
+    optional RaspberryStatus raspberry_status= 3;
+ }
+ 
