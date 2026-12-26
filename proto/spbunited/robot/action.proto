@@ -26,7 +26,6 @@ message Actions {
         Empty stop = 2;
         GoToPointIgnore go_to_point_ignore = 3;
         BallGrab ball_grab = 4;
-        Velocity velocity = 5;
     }
 
     message Empty {}
@@ -36,13 +35,6 @@ message Actions {
         required double target_angle = 2;
         optional bool ball_catching = 3;
         optional Vec2 target_vel = 4; // absent: zero
-        optional bool use_dribbler = 5;
-    }
-
-    message Velocity {
-        required Vec2 velocity = 1; // [mm/s]
-        required double angle = 2; // [rad] or [rad/s], depending on the flag
-        optional bool control_angle_by_speed = 3;
     }
 
     message BallGrab {

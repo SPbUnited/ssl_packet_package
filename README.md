@@ -35,6 +35,9 @@ The payload carries the selected [action](proto/spbunited/robot/action.proto),
 capacitor target voltage in volts (zero disables charging), and the
 dribbler setting (0–15). Strategy still plans obstacle-aware `GoToPoint`
 routes on the PC; there is no `GoToPoint` action on the wire.
+For direct velocity commands, use the existing `SPEED_CONTROL` packet.
+Individual actions carry no kicker voltage or dribbler setting; set both
+on `ActionWithActuators`.
 
 For ricochet, choose either a final heading to hold or a point to aim the
 outgoing ball at. The receive position and chip flag are optional.

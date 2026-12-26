@@ -64,7 +64,33 @@ class ActionProtocolTests(unittest.TestCase):
         self.assertNotIn("dumb_action", actions.Action.DESCRIPTOR.fields_by_name)
         self.assertNotIn("go_to_point", actions.Actions.DESCRIPTOR.fields_by_name)
         self.assertNotIn("ricochet_pose", actions.StrategyActions.DESCRIPTOR.fields_by_name)
-        self.assertIn("velocity", actions.Actions.DESCRIPTOR.fields_by_name)
+        self.assertNotIn("velocity", actions.Actions.DESCRIPTOR.fields_by_name)
+        self.assertIsNone(actions.Actions.FromString(bytes((0x2A, 0))).WhichOneof("action"))
+
+    def test_action_schema_has_no_actuator_settings(self):
+        def check(descriptor):
+            for field in descriptor.fields:
+                self.assertNotIn("voltage", field.name, field.full_name)
+                self.assertNotIn("dribbler", field.name, field.full_name)
+            for nested in descriptor.nested_types:
+                check(nested)
+
+        for descriptor in actions.DESCRIPTOR.message_types_by_name.values():
+            check(descriptor)
+        self.assertEqual(
+            set(control.ActionWithActuators.DESCRIPTOR.fields_by_name),
+            {"action", "kicker_voltage", "dribbler_setting"},
+        )
+
+    def test_speed_control_is_still_available(self):
+        command = control.RobotCommand(
+            robot_id=1,
+            robot_control_type=control.SPEED_CONTROL,
+            speed_control=control.SpeedControl(vel_x=0.25, vel_y=0, angular_velocity=0),
+        )
+        parsed = control.RobotCommand.FromString(command.SerializeToString())
+        self.assertEqual(parsed.WhichOneof("control"), "speed_control")
+        self.assertEqual(parsed, command)
 
     def test_ssl_well_known_types_use_runtime_package(self):
         dep = ssl_gc_api_pb2.DESCRIPTOR.dependencies
