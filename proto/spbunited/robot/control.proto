@@ -3,6 +3,8 @@ syntax = "proto2";
 
 package robot.control;
 
+import "robot/action.proto";
+
 enum RobotControlType {
     OLD_FORMAT = 0;
     KICKER_AND_DRIBBLER = 1;
@@ -14,6 +16,7 @@ enum RobotControlType {
     RICOCHET = 7;
     CATCH_BALL = 8;
     SET_COEFFICIENTS = 9;
+    ACTION = 10;
 }
 
 message OldFormat {
@@ -88,22 +91,6 @@ message NewFormat {
     required SpeedControl speed_control = 2;
 }
 
-// Drive to (x, y) holding angle (without angle: the current heading); once the onboard
-// camera sees the ball coming, move only across its path so it hits the kicker centre
-message Ricochet {
-    required float x = 1; // [m]
-    required float y = 2; // [m]
-    optional float angle = 3; // [rad]
-    optional KickerAndDribbler kicker_and_dribbler = 4;
-}
-
-// Turn to angle and wait for the ball: no driving forward; shift sideways to the ball seen
-// by the onboard camera, once it comes move only across its path
-message CatchBall {
-    required float angle = 1; // [rad]
-    required KickerAndDribbler kicker_and_dribbler = 2;
-}
-
 // Controller coefficients. Not a motion command: the robot applies them and keeps running the
 // command it has. Unset fields keep their value. fb4-runner keeps them over restarts and gives the
 // STM32 its fields again after a reset; RobotTelemetry.coefficients_crc says what the robot has
@@ -143,9 +130,8 @@ message RobotCommand {
         GlobalCoordinates global_coordinates = 7;
         CapVelAndAccel cap_vel_and_accel = 8;
         NewFormat new_format = 9;
-        Ricochet ricochet = 10;
-        CatchBall catch_ball = 12;
         Coefficients coefficients = 13;
+        Action action = 14;
     }
 
     optional bool beep = 11; // sound the buzzer while commands with beep keep coming
