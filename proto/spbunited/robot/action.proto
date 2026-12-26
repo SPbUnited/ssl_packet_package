@@ -186,9 +186,9 @@ message StrategyActions {
         RicochetPose ricochet_pose = 3;
         KickActions.PlacementKick careful_straight = 4;
         Actions.BallGrab careful_ball_grab = 5;
-        Actions.Vec2 penalty_goalkeeper_go = 6;
+        Vec2 penalty_goalkeeper_go = 6;
         PenaltyKick penalty_kick = 7;
-        Actions.Vec2 ball_placement = 8;
+        Vec2 ball_placement = 8;
     }
 
     message StrategyRicochet {
