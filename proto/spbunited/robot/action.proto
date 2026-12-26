@@ -2,26 +2,15 @@ syntax = "proto2";
 
 package robot.control;
 
-enum TeamColor {
-    ALL = 0;
-    BLUE = 1;
-    YELLOW = 2;
-}
-
 // Initialized Strategy action, before evaluation against world state.
 // Coordinates and speeds use mm, mm/s and rad, unlike low-level robot controls.
-// The receiver must validate that the outer and inner oneofs are set, including
-// both children of a composed action. Missing or unknown actions are not STOP.
+// The receiver must validate both oneofs; a missing or unknown action is not STOP.
 message Action {
-    message Composed {
-        required Action first = 1;
-        required Action second = 2;
-    }
+    reserved 2, 4;
+    reserved "composed", "dumb_action";
 
     oneof kind {
-        Composed composed = 2; // execute first, then second
         Actions action = 3;
-        DumbActions dumb_action = 4;
         KickActions kick_action = 5;
         StrategyActions strategy_action = 6;
     }
@@ -37,6 +26,7 @@ message Actions {
         Empty stop = 2;
         GoToPointIgnore go_to_point_ignore = 3;
         BallGrab ball_grab = 4;
+        Velocity velocity = 5;
     }
 
     message Empty {}
@@ -49,94 +39,24 @@ message Actions {
         optional bool use_dribbler = 5;
     }
 
+    message Velocity {
+        required Vec2 velocity = 1; // [mm/s]
+        required double angle = 2; // [rad] or [rad/s], depending on the flag
+        optional bool control_angle_by_speed = 3;
+    }
+
     message BallGrab {
         required double target_angle = 1;
         optional bool perform_ball_placement = 2;
     }
 }
 
-message DumbActions {
-    oneof action {
-        Shoot shoot = 1;
-        TwistShoot twist_shoot = 2;
-        TwistAction twist_action = 4;
-        AngryTwistAction angry_twist_action = 5;
-        AddFinalVelocity add_final_velocity = 6;
-        FastTwist fast_twist = 7;
-        LimitSpeed limit_speed = 8;
-        FixVelocity fix_velocity = 9;
-        Actions.Empty excessive_dribbling = 10;
-        AutokickOn autokick_on = 11;
-        SetDribblerSpeed set_dribbler_speed = 12;
-    }
-
-    enum AutokickMode {
-        AUTOKICK_OFF = 0;
-        AUTOKICK_DIRECT = 1;
-        AUTOKICK_CHIP = 2;
-        AUTOKICK_FAST = 3;
-    }
-
-    message Shoot {
-        required Vec2 target_pos = 1;
-        required AutokickMode autokick = 2; // already resolved by the constructor
-        optional double angle_bounds = 3; // absent: the normal alignment rule
-    }
-
-    message TwistShoot {
-        required Vec2 target_pos = 1;
-        required AutokickMode autokick = 2;
-        required double angle_bounds = 3;
-    }
-
-
-    message TwistAction {
-        required Vec2 target_pos = 1;
-        optional bool safe_twist = 2;
-        optional double adjust_speed = 3;
-    }
-
-    message AngryTwistAction {
-        required Vec2 target_pos = 1;
-        optional double adjust_speed = 2;
-    }
-
-    message FastTwist {
-        required Vec2 target_pos = 1;
-        required double grab_speed = 2;
-    }
-
-    message AddFinalVelocity {
-        required Vec2 target = 1;
-        required Vec2 final_velocity = 2;
-        optional double max_dist = 3;
-        optional double min_dist = 4;
-    }
-
-    message LimitSpeed {
-        required double limit = 1;
-    }
-
-    message FixVelocity {
-        optional bool is_velocity_local = 1;
-        optional double vel_mult = 2;
-        optional bool avoid_goal_zones = 3;
-        optional bool avoid_field_border = 4;
-    }
-
-    message AutokickOn {
-        required AutokickMode autokick = 1;
-    }
-
-    message SetDribblerSpeed {
-        required uint32 speed = 1; // strategy setting, not RPM
-    }
-}
-
 message KickActions {
+    reserved 2;
+    reserved "kick";
+
     oneof action {
         KickBallFromGoalkeeperZone kick_ball_from_goalkeeper_zone = 1;
-        Kick kick = 2;
         AshaletKick ashalet_kick = 3;
         PlacementKick straight_kick = 4;
         PlacementKick safe_twist_kick = 5;
@@ -169,38 +89,41 @@ message KickActions {
         required Kick kick = 1;
         optional double adjust_speed = 2;
         optional bool is_ashalet = 3;
-        required double angle_bounds = 4;
-        optional bool can_shoot = 5;
+        optional double angle_bounds = 4; // absent: use Strategy's default
+        optional bool can_shoot = 5 [default = true];
     }
 
     message AngryTwistKick {
         required Kick kick = 1;
-        optional bool autokick_fast = 2;
+        optional bool autokick_fast = 2 [default = true];
     }
 }
 
 message StrategyActions {
+    reserved 2, 3, 5;
+    reserved "ricochet_pose", "careful_ball_grab";
+
     oneof action {
-        Actions.Empty catch_ball = 1;
-        StrategyRicochet ricochet = 2;
-        RicochetPose ricochet_pose = 3;
+        CatchBall catch_ball = 1;
         KickActions.PlacementKick careful_straight = 4;
-        Actions.BallGrab careful_ball_grab = 5;
         Vec2 penalty_goalkeeper_go = 6;
         PenaltyKick penalty_kick = 7;
         Vec2 ball_placement = 8;
+        Ricochet ricochet = 9;
     }
 
-    message StrategyRicochet {
-        required Vec2 from_pos = 1;
-        required Vec2 to_pos = 2;
-        optional bool is_upper = 3;
+    message CatchBall {
+        optional double target_angle = 1; // [rad]; absent: derive from incoming ball
     }
 
-    message RicochetPose {
-        required Vec2 pos = 1;
-        required double angle = 2;
-        optional bool is_upper = 4;
+    message Ricochet {
+        // Exactly one is required by the receiver.
+        oneof target {
+            double target_angle = 1; // [rad], final heading to hold
+            Vec2 target_point = 2; // aim the outgoing ball at this point
+        }
+        optional Vec2 receive_pos = 3; // absent: no prescribed receive position
+        optional bool is_upper = 4; // chip instead of a ground deflection
     }
 
     message PenaltyKick {
