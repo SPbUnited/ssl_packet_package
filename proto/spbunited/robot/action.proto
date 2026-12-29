@@ -6,13 +6,10 @@ package robot.control;
 // Coordinates and speeds use mm, mm/s and rad, unlike low-level robot controls.
 // The receiver must validate both oneofs; a missing or unknown action is not STOP.
 message Action {
-    reserved 2, 4;
-    reserved "composed", "dumb_action";
-
     oneof kind {
-        Actions action = 3;
-        KickActions kick_action = 5;
-        StrategyActions strategy_action = 6;
+        Actions action = 1;
+        KickActions kick_action = 2;
+        StrategyActions strategy_action = 3;
     }
 }
 
@@ -23,9 +20,9 @@ message Vec2 {
 
 message Actions {
     oneof action {
-        Empty stop = 2;
-        GoToPointIgnore go_to_point_ignore = 3;
-        BallGrab ball_grab = 4;
+        Empty stop = 1;
+        GoToPointIgnore go_to_point_ignore = 2;
+        BallGrab ball_grab = 3;
     }
 
     message Empty {}
@@ -44,16 +41,13 @@ message Actions {
 }
 
 message KickActions {
-    reserved 2;
-    reserved "kick";
-
     oneof action {
         KickBallFromGoalkeeperZone kick_ball_from_goalkeeper_zone = 1;
-        AshaletKick ashalet_kick = 3;
-        PlacementKick straight_kick = 4;
-        PlacementKick safe_twist_kick = 5;
-        TwistKick twist_kick = 6;
-        AngryTwistKick angry_twist_kick = 7;
+        AshaletKick ashalet_kick = 2;
+        PlacementKick straight_kick = 3;
+        PlacementKick safe_twist_kick = 4;
+        TwistKick twist_kick = 5;
+        AngryTwistKick angry_twist_kick = 6;
     }
 
     message KickBallFromGoalkeeperZone {
@@ -62,8 +56,8 @@ message KickActions {
 
     message Kick {
         required Vec2 target_pos = 1;
-        optional bool is_upper = 3;
-        optional Vec2 pass_pos = 4; // absent: not a pass
+        optional bool is_upper = 2;
+        optional Vec2 pass_pos = 3; // absent: not a pass
     }
 
     message AshaletKick {
@@ -92,16 +86,13 @@ message KickActions {
 }
 
 message StrategyActions {
-    reserved 2, 3, 5;
-    reserved "ricochet_pose", "careful_ball_grab";
-
     oneof action {
         CatchBall catch_ball = 1;
-        KickActions.PlacementKick careful_straight = 4;
-        Vec2 penalty_goalkeeper_go = 6;
-        PenaltyKick penalty_kick = 7;
-        Vec2 ball_placement = 8;
-        Ricochet ricochet = 9;
+        KickActions.PlacementKick careful_straight = 2;
+        Vec2 penalty_goalkeeper_go = 3;
+        PenaltyKick penalty_kick = 4;
+        Vec2 ball_placement = 5;
+        Ricochet ricochet = 6;
     }
 
     message CatchBall {
